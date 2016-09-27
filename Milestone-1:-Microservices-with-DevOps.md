@@ -1,4 +1,4 @@
-# Team Aurora - Project Milestone 1: Micro services with DevOps 
+# Team Aurora - Project Milestone 1: Microservices with DevOps 
 
 ## Team Members:
 Kushal Sheth (kmsheth)
@@ -15,6 +15,8 @@ The application is regarding the Weather Forecast System.  It has been developed
 
 ## Prerequisites:
 EC2 instance access
+
+Tomcat8, Python3.4, pip3.4 installed on EC2 instance
 
 ## Tools used:
 Java: Maven, Jersey for REST APIs
@@ -60,13 +62,26 @@ After successful build, go to Feature-StormClustering branch and make changes to
 
 After successful build, Feature-ForecastTrigger branch and make changes to ‘Edit Me.txt’ and commit the changes. This will trigger the TRAVIS CI. 
 
-NOTE: DO NOT MAKE CHANGE TO ‘Edit Me.txt’ UNTILL THE PREVIOUS SERVICE IS SUCCESSFULLY BUILD AND DEPLOYED BY TRAVIS AND CODEDEPLOY.
-
+### NOTE: DO NOT MAKE CHANGE TO ‘Edit Me.txt’ UNTILL THE PREVIOUS SERVICE IS SUCCESSFULLY BUILD AND DEPLOYED BY TRAVIS AND CODEDEPLOY.
 
 ## Step 2:
+On EC2 instance, install following:
+
+### Tomcat8:
+sudo yum install tomcat8 
+
+### Python3.4:
+sudo yum install python34
+
+### Pip3.4:
+sudo yum install python34-pip
+
+
+## Step 3:
 At the end of this cycle, the entire system is up and running on the AWS EC2 instance. You can visit the service at http://52.25.98.23:8080/apigateway/jsp/login.jsp 
 
 The user credentials for authentication are:
+
 Username	: Teamaurora
 
 Password	: Teamaurora
