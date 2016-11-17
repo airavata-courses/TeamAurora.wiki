@@ -44,12 +44,24 @@ Once message is delivered to the customer, it is immediately removed from memory
 ![milestone3 rabbitmq](https://cloud.githubusercontent.com/assets/21348370/20410728/8ab62748-acec-11e6-8d95-d9646202829c.png)
 
 
-##Setting initial environment.
+In our implementation, the message from API Gateway is passed to the appropriate queue. For example, when API-Gateway wants to communicate with Data-Ingestor service, it will post a message in API_DI_QUEUE. This message will be consumed by one of the Data-Ingestor service (consumer). After working, Data-Ingestor will produce a message of output and will post it in API_ALL_QUEUE. API-Gateway will pick message from that queue and will generate message for next service.
+
+### How do we handle Load Balancing
+For load balancing, we have containers for each service in three different EC2 instances. In our queue, we have set the "Prefetch Count" as 1. So when there are multiple consumer listening to same queue, RabbitMQ will intelligently assign the message to the consumer with least load. For example, if there is a message in API_DI_QUEUE, there will be 3 Data-Ingestor services that will be listening to this queue in three different instances. RabbitMQ will assign this message to the service with least load.
+  
+### How do we handle Fault Tolerance
+Each client/consumer is registered with the queue. If one of the service goes down, the message for that service will stay in the queue until the service comes up again. For example, if Data-Ingestor service goes down, the message will be retained in API_DI_QUEUE until the Data-Ingestor comes up. 
+
+### How do we handle Continuous Upgrades without downtime
+Our services are deployed on the EC2 instances one at a time. Hence while upgrading service on one of the instance, the same service on other instance will continue running. As a result, there is no downtime while upgrading any of the service.
+
+
+##Setting Initial environment.
 For this milestone, we have 4 EC2 instances working. 
 
 One instance will have only API Gateway on it. This instance will work as server or load balancer as RabbitMQ will be installed on this instance.
 
-For this instance, launch new instance on AWS. While configuring this instance, give “SGG-Group” as key and “TeamAurora_HA” as tag. This instance will be deployed independent of other services.
+For this instance, launch new instance on AWS. While creating this instance, give “SGG-Group” as key and “TeamAurora_HA” as tag. This instance will be deployed independent of other services.
 
 Once the instance is launched, configure CodeDeployAgent on it and set it up for working.
 
@@ -62,11 +74,13 @@ Install RabbitMQ on this instance:
        #docker run -d --hostname rabbitmqhost --name rabbitmqserver1 -e RABBITMQ_ERLANG_COOKIE='rabbitmqerlangcookie' -p 8080:15672 -p 5672:5672 -v /home/ec2-user/rabbitmq/docker_data:/var/lib/rabbitmq rabbitmq:3.6.5-management
 
 
-After this, Create 3 more instances on AWS. While configuring this instance, give “SGG-Group” as key and “TeamAurora” as tag. This instances will carry all the other micro-services such that each instance will have all the micro-services except API Gateway.
+After this, Create 3 more instances on AWS. While creating this instance, give “SGG-Group” as key and “TeamAurora” as tag. This instances will carry all the other micro-services such that each instance will have all the micro-services except API Gateway.
+
+Once the instance is launched, configure CodeDeployAgent on it and set it up for working.
 
 Now on CodeDeploy Dashboard on AWS, create an application “TeamAurora”. In this application create two deployment groups.
 
-1]. TeamAurora_Services: In this deployment group give key-tag as “SGG-Group TeamAurora”. Hence whatever will be deployed using this deployment group, it will be deployed on all three instances under TeamAurora tag. 
+1]. TeamAurora_Services: In this deployment group give key-tag as “SGG-Group TeamAurora”. Hence whatever will be deployed using this deployment group, it will be deployed on all three instances under TeamAurora tag. This group will have 3 instances.
 
 Select following options:
 
@@ -76,7 +90,7 @@ Select following options:
 
 	Service Role ARN: AuroraCodeDeployRole 
 
-2]. TeamAurora_HA: In this deployment group give key-tag as “SGG-Group TeamAurora_HA”. Hence whatever will be deployed using this deployment group, it will be deployed on instance under TeamAurora_HA tag. 
+2]. TeamAurora_HA: In this deployment group give key-tag as “SGG-Group TeamAurora_HA”. Hence whatever will be deployed using this deployment group, it will be deployed on instance under TeamAurora_HA tag. This group will have 1 instance.
 
 Select following options:
 
