@@ -40,7 +40,9 @@ The message passing will be done using Round Robin method.
 
 Once message is delivered to the customer, it is immediately removed from memory. If a worker dies, we'd like the task to be delivered to another worker. In order to make sure a message is never lost, RabbitMQ supports message acknowledgements.
 
-[RabbitMQ WorkFlow](https://drive.google.com/open?id=0B7n-CyiiIBldVUxpNWtZeXlRV3c)
+
+![milestone3 rabbitmq](https://cloud.githubusercontent.com/assets/21348370/20410728/8ab62748-acec-11e6-8d95-d9646202829c.png)
+
 
 ##Setting initial environment.
 For this milestone, we have 4 EC2 instances working. 
