@@ -11,7 +11,7 @@ Srikanth Srinivas Holavanahalli (sriksrin)
 Vikrant Kaushal (vkaushal)
 
 ## Instructions Manual:
-Here we have provided the details regarding the Milestone 3 and how the run and execute the micro-services on EC2. We have also listed the points regarding what tools and methods we have used for this Milestone.
+Here we have provided the details regarding the Milestone 3 and how to run and execute the micro-services on EC2. We have also listed the points regarding what tools and methods we have used for this Milestone.
 ## Prerequisites:
 Multiple EC2 Instances
 
@@ -36,21 +36,19 @@ RabbitMQ is open source that implements the Advanced Message Queuing Protocol (A
 
 “The main idea behind Work Queues (aka: Task Queues) is to avoid doing a resource-intensive task immediately and having to wait for it to complete.”[1]
 
-The message passing will be done using Round Robin method.
-
-Once message is delivered to the customer, it is immediately removed from memory. If a worker dies, we'd like the task to be delivered to another worker. In order to make sure a message is never lost, RabbitMQ supports message acknowledgements.
+Once message is delivered to the customer, we are not immediately removing from the queue. If a worker dies, we'd like the task to be delivered to another worker. In order to make sure a message is never lost, RabbitMQ supports message acknowledgements and we are using that to achieve fault tolerance.
 
 
 ![milestone3 rabbitmq](https://cloud.githubusercontent.com/assets/21348370/20410728/8ab62748-acec-11e6-8d95-d9646202829c.png)
 
 
-In our implementation, the message from API Gateway is passed to the appropriate queue. For example, when API-Gateway wants to communicate with Data-Ingestor service, it will post a message in API_DI_QUEUE. This message will be consumed by one of the Data-Ingestor service (consumer). After working, Data-Ingestor will produce a message of output and will post it in API_ALL_QUEUE. API-Gateway will pick message from that queue and will generate message for next service.
+In our implementation, the message from API Gateway is passed to the appropriate queue. For example, when API-Gateway wants to communicate with Data-Ingestor service, it will post a message in API_DI_QUEUE. This message will be consumed by one of the Data-Ingestor service (consumer). After working, Data-Ingestor will produce a output message and will post it in API_ALL_QUEUE. API-Gateway will pick message from that queue and will generate message for next service.
 
 ### How do we handle Load Balancing
-For load balancing, we have containers for each service in three different EC2 instances. In our queue, we have set the "Prefetch Count" as 1. So when there are multiple consumer listening to same queue, RabbitMQ will intelligently assign the message to the consumer with least load. For example, if there is a message in API_DI_QUEUE, there will be 3 Data-Ingestor services that will be listening to this queue in three different instances. RabbitMQ will assign this message to the service with least load.
+For load balancing, we have containers for each service in three different EC2 instances. In our queue, we have set the "prefetchCount" as 1. So when there are multiple consumer listening to same queue, RabbitMQ will intelligently assign the message to the consumer with least load. For example, if there is a message in API_DI_QUEUE, there will be 3 Data-Ingestor services that will be listening to this queue in three different instances. RabbitMQ will assign this message to the service with least load.
   
 ### How do we handle Fault Tolerance
-Each client/consumer is registered with the queue. If one of the service goes down, the message for that service will stay in the queue until the service comes up again. For example, if Data-Ingestor service goes down, the message will be retained in API_DI_QUEUE until the Data-Ingestor comes up. 
+Each client/consumer is registered with the queue. If one of the container of the service goes down, the message for that service will stay in the queue until there is some other container to consume that message. For example, if one of the container of Data-Ingestor service goes down, the message will be retained in API_DI_QUEUE until there is some container of the Data-Ingestor to consume that message. 
 
 ### How do we handle Continuous Upgrades without downtime
 Our services are deployed on the EC2 instances one at a time. Hence while upgrading service on one of the instance, the same service on other instance will continue running. As a result, there is no downtime while upgrading any of the service.
@@ -106,13 +104,13 @@ The .travis.yml file for APIGateway service will have “TeamAurora_HA” as dep
 ##Step 1:
 Go to https://github.com/airavata-courses/TeamAurora. In branches menu, open feature-apigateway branch. Make edit to ‘Edit Me.txt’ file inside the branch. This will trigger the TRAVIS CI and it will start deploying the service. It will upload the zip folder to S3. Along with this, AWS CodeDeploy is configured to deploy the service on EC2 instance.
 
-Once the TRAVIS CI successfully build the service, go to branch dataingestorworker and make some changes to ‘Edit Me.txt’ and commit the changes. This will trigger the TRAVIS CI.
+Once the TRAVIS CI successfully build the service and AWS CodeDeploy is done deploying/starting the docker containers on EC2 instance, go to branch dataingestorworker and make some changes to ‘Edit Me.txt’ and commit the changes. This will trigger the TRAVIS CI.
 
-After successful build, go to Feature-StormDetector branch and make changes to ‘Edit Me.txt’ and commit the changes. This will trigger the TRAVIS CI.
+After successful build and AWS CodeDeploy is done deploying/starting the docker containers on all 3 EC2 instances, go to Feature-StormDetector branch and make changes to ‘Edit Me.txt’ and commit the changes. This will trigger the TRAVIS CI.
 
-After successful build, go to Feature-StormClustering branch and make changes to ‘Edit Me.txt’ and commit the changes. This will trigger the TRAVIS CI.
+After successful build and AWS CodeDeploy is done deploying/starting the docker containers on all 3 EC2 instances, go to Feature-StormClustering branch and make changes to ‘Edit Me.txt’ and commit the changes. This will trigger the TRAVIS CI.
 
-After successful build, forecasttriggerworker branch and make changes to ‘Edit Me.txt’ and commit the changes. This will trigger the TRAVIS CI.
+After successful build and AWS CodeDeploy is done deploying/starting the docker containers on all 3 EC2 instances, forecasttriggerworker branch and make changes to ‘Edit Me.txt’ and commit the changes. This will trigger the TRAVIS CI.
 
 Docker for each service will be deployed on the assigned EC2 instance as per the deployment group. APIGateway will be deployed on one instance while all the other services will be deployed on other instances.
 
@@ -136,11 +134,11 @@ Services will run on basis of the load on particular instance.
 
        #docker stop <docker image id>
 
-Now submit the job from browser.
+Now submit the job from browser, it should complete successfully.
 
 2]. Go to AWS EC2 dashboard. Stop any of the instance.
 
-Now submit the job from browser
+Now submit the job from browser, it should complete successfully.
 
 3]. Upgrade any of the service from Github. This will deploy the service on the EC2 instance one by one. Hence even while upgrading, there won’t be any downtime. You can try by submitting new job from browser, while micro-service is still deploying.  
 
