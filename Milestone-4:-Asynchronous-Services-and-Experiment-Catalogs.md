@@ -45,25 +45,29 @@ NOTE: For each request submitted from the UI, we have ‘requestId’ that will 
       -	FINISHED/FAILED
 
 ###2] How do you monitor jobs on the Mesos cluster?
-• We are using getReadOnlySchedulerClient() function of Thrift API to get the tasks status.
+• For every new job we are creating a unique requestId and a jobId is generated on basis of this requestId.
 
-• Each task status is monitored individually
+• The forecasttriggerworker submits this job to the mesos cluster.
 
-• We assume that if all tasks are successfully completed, then the job is considered to be complete.
- 
+• The APIGateway on basis of the requestId, generates the jobId and fetches the details of this jobs using getJobDetails()
+
 ###3] How do you reliably record state changes of the job progresses through the microservices?
-• User needs to refresh the browser to view the continuous status changes of the requests.
+• Whenever a user submits a new job, it goes through the pipeline of microservices and at each service, we update the job progress in the database.
 
-• API Gateway does not poll the Mesos cluster for job status changes.
+• User needs to refresh the browser to view the continuous status changes of the job.
 
 ###4] What happens if the microservice that submits the job crashes? How do you recover?
-• In our architecture, we have 3 EC2 instances and each instance is running the ForecastTriggerWorker microservice. If this microservice gets crashed on one instance, the same microservice on different instance will automatically be triggered.  
+• In our architecture, we have 3 EC2 instances and each instance is running the ForecastTriggerWorker microservice. If this microservice gets crashed on one of these instances, the same microservice will automatically be triggered on different instance through RabbitMQ.
+
+• This is because, the crashed microservice won't be able to send the job completion acknowledgement and thus job /message will be forwarded to different instance.
 
 ###5] How do you model the metadata about a submission state and expose it to the user?
 • For each job, we display all the tasks with taskID and taskExecutionStatus in the UI.
 
+• We also display the gif file to the user on completion of job
+
 ###6] How do you manage user-selected resubmissions?
-• Each job is mapped with ‘requestId’, so if job is resubmitted, a new task is created.
+• Each job is mapped with ‘requestId’, so if job is resubmitted, a new task is created against that 'requestId'
 
 ##UPDATES TO ARCHITECTURE:
 We used thrift.exe giving api.thrift as input to generate all the aurora thrift client classes
